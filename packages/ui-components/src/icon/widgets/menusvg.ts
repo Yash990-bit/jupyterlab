@@ -2,6 +2,7 @@
 // Distributed under the terms of the Modified BSD License.
 
 import type { IDisposable } from '@lumino/disposable';
+import type { Message } from '@lumino/messaging';
 import type { ISignal } from '@lumino/signaling';
 import { Signal } from '@lumino/signaling';
 import type { VirtualElement } from '@lumino/virtualdom';
@@ -129,6 +130,35 @@ export class MenuSvg extends Menu {
 
     return super.insertItem(index, options);
   }
+
+  /**
+   * Open the menu at the specified location and remember the previously focused element.
+   */
+  open(x: number, y: number, options?: Menu.IOpenOptions): void {
+    if (!this.isAttached) {
+      const focused = document.activeElement;
+      this._focusOnClose =
+        focused instanceof HTMLElement && focused !== document.body
+          ? focused
+          : null;
+    }
+    super.open(x, y, options);
+  }
+
+  /**
+   * Handle `'close-request'` messages by restoring focus if it fell back to `document.body`.
+   */
+  protected onCloseRequest(msg: Message): void {
+    super.onCloseRequest(msg);
+    const target = this._focusOnClose;
+    this._focusOnClose = null;
+    const active = document.activeElement;
+    if (target?.isConnected && (!active || active === document.body)) {
+      target.focus();
+    }
+  }
+
+  private _focusOnClose: HTMLElement | null = null;
 }
 
 export namespace MenuSvg {
