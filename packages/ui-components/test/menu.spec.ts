@@ -2,7 +2,8 @@
 // Distributed under the terms of the Modified BSD License.
 
 import type { IRankedMenu } from '@jupyterlab/ui-components';
-import { RankedMenu } from '@jupyterlab/ui-components';
+import { MenuSvg, RankedMenu } from '@jupyterlab/ui-components';
+import { framePromise } from '@jupyterlab/testing';
 import { ArrayExt } from '@lumino/algorithm';
 import { CommandRegistry } from '@lumino/commands';
 import { Menu } from '@lumino/widgets';
@@ -204,6 +205,59 @@ describe('@jupyterlab/ui-components', () => {
 
         expect(menu.items[3].command).toEqual('run4');
         expect(menu.getRankAt(3)).toEqual(1000);
+      });
+    });
+  });
+
+  describe('MenuSvg', () => {
+    let commands: CommandRegistry;
+    let menu: MenuSvg;
+    let button: HTMLButtonElement;
+    let otherButton: HTMLButtonElement;
+
+    beforeEach(() => {
+      commands = new CommandRegistry();
+      commands.addCommand('test-cmd', {
+        label: 'Test',
+        execute: () => void 0
+      });
+      menu = new MenuSvg({ commands });
+      menu.addItem({ command: 'test-cmd' });
+      button = document.createElement('button');
+      otherButton = document.createElement('button');
+      document.body.appendChild(button);
+      document.body.appendChild(otherButton);
+    });
+
+    afterEach(() => {
+      menu.dispose();
+      button.remove();
+      otherButton.remove();
+    });
+
+    describe('#open()', () => {
+      it('should restore focus to the previously focused element when closed', async () => {
+        button.focus();
+        expect(document.activeElement).toBe(button);
+
+        menu.open(0, 0);
+        await framePromise();
+        expect(document.activeElement).not.toBe(button);
+
+        menu.close();
+        expect(document.activeElement).toBe(button);
+      });
+
+      it('should not steal focus if another element received focus before close', async () => {
+        button.focus();
+        menu.open(0, 0);
+        await framePromise();
+
+        otherButton.focus();
+        expect(document.activeElement).toBe(otherButton);
+
+        menu.close();
+        expect(document.activeElement).toBe(otherButton);
       });
     });
   });
